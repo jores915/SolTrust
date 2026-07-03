@@ -1,0 +1,25 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: soltrust
+      POSTGRES_PASSWORD: soltrust
+      POSTGRES_DB: soltrust
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports: ["5432:5432"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://soltrust:***@db:5432/soltrust
+      REDIS_URL: redis://redis:***@redis:6379
+      HELIUS_RPC: ${HELIUS_RPC}
+    depends_on:
+      - db
+      - redis
+volumes:
+  pgdata:

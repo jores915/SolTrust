@@ -1,0 +1,7 @@
+{
+  "name": "soltrust-sdk",
+  "version": "0.1.0",
+  "main": "soltrust.js",
+  "type": "module",
+  "license": "MIT"
+}
