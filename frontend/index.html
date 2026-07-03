@@ -46,95 +46,190 @@
 <body>
 <div class="app" id="app"></div>
 <script>
-const API="";
-const state={screen:'home',scenario:null,bioDone:false,address:'7xKX...pN4w'};
-const $=s=>document.querySelector(s);
-function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;return e;}
-async function api(path,payload){const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload||{})});if(!r.ok)throw new Error("API "+r.status);return r.json();}
-function voteScore(ctx){let score=0;const f=[];if(!ctx.known_safe){score+=15;f.push({label:"Programme non vérifié",weight:15});}else{score-=30;f.push({label:"Programme système vérifié",weight:-30});}if(ctx.scam_votes>0){const w=Math.min(60,ctx.scam_votes*25);score+=w;f.push({label:ctx.scam_votes+" signalement(s) scam",weight:w});}if(ctx.unlimited_approval){score+=35;f.push({label:"Approbation illimitée",weight:35});}if(ctx.new_account){score+=10;f.push({label:"Compte cible très récent",weight:10});}if(ctx.large_amount){score+=20;f.push({label:">50% solde en jeu",weight:20});}score=Math.max(0,Math.min(100,score));const verdict=score>=70?'block':score>=35?'warn':'approve';return{score,verdict,factors:f};}
-function verdictColor(v){return v==='block'?'var(--danger)':v==='warn'?'var(--warning)':'var(--green)';}
-function verdictLabel(v){return v==='block'?'BLOQUÉ':v==='warn'?'ATTENTION':'SÛR';}
-function render(){
-  const app=$("#app"); app.innerHTML='';
-  app.appendChild(el('div','brand','SolTrust'));
-  app.appendChild(el('div','tagline','Trust engine — Wallet Guard + Merchant Scan'));
-  const tabs=el('div','tabs');
-  ['Accueil','Wallet Guard','Merchant Scan'].forEach((t,i)=>{
-    const cls=(state.screen===(i===0?'home':i===1?'guard':'merchant'))?'tab active':'tab';
-    const b=el('div',cls,t); b.onclick=()=>go(['home','guard','merchant'][i]); tabs.appendChild(b);
+const API_BASE = localStorage.getItem('soltrust_api_base') || '';
+const state = { screen: 'home', scenario: null, bioDone: false, loading: false, address: '7xKX...pN4w' };
+const $ = (s, el = document) => el.querySelector(s);
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
+
+async function api(path, payload) {
+  const r = await fetch(API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}) });
+  if (!r.ok) throw new Error('API ' + r.status);
+  return r.json();
+}
+
+function localScore(ctx) {
+  let score = 0;
+  const f = [];
+  if (ctx.program_id === '11111111111111111111111111111111') {
+    score -= 30;
+    f.push({ label: 'Programme système vérifié', weight: -30 });
+  } else if (ctx.program_id) {
+    score += 15;
+    f.push({ label: 'Programme non vérifié', weight: 15 });
+  }
+  if (ctx.scam_votes > 0) {
+    const w = Math.min(60, ctx.scam_votes * 25);
+    score += w;
+    f.push({ label: ctx.scam_votes + ' signalement(s) scam', weight: w });
+  }
+  if (ctx.unlimited_approval) { score += 35; f.push({ label: 'Approbation illimitée', weight: 35 }); }
+  if (ctx.new_account) { score += 10; f.push({ label: 'Compte cible très récent', weight: 10 }); }
+  if (ctx.large_amount) { score += 20; f.push({ label: '>50% solde en jeu', weight: 20 }); }
+  if (ctx.checked) { score -= 5; f.push({ label: 'Compte on-chain vérifié', weight: -5 }); }
+  score = Math.max(0, Math.min(100, score));
+  const verdict = score >= 70 ? 'block' : score >= 35 ? 'warn' : 'approve';
+  return { score, verdict, factors: f, requires_biometric: verdict === 'warn' };
+}
+
+function verdictColor(v) { return v === 'block' ? 'var(--danger)' : v === 'warn' ? 'var(--warning)' : 'var(--green)'; }
+function verdictLabel(v) { return v === 'block' ? 'BLOQUÉ' : v === 'warn' ? 'ATTENTION' : 'SÛR'; }
+
+function render() {
+  const app = $('#app');
+  app.innerHTML = '';
+  app.appendChild(el('div', 'brand', 'SolTrust'));
+  app.appendChild(el('div', 'tagline', 'Trust engine — Wallet Guard + Merchant Scan'));
+  const tabs = el('div', 'tabs');
+  const items = ['Accueil', 'Wallet Guard', 'Merchant Scan'];
+  items.forEach((t, i) => {
+    const screen = i === 0 ? 'home' : i === 1 ? 'guard' : 'merchant';
+    const b = el('div', 'tab' + (state.screen === screen ? ' active' : ''), t);
+    b.onclick = () => go(screen);
+    tabs.appendChild(b);
   });
   app.appendChild(tabs);
-  if(state.screen==='home'){
-    const card=el('div','card',`
+
+  if (state.screen === 'home') {
+    const card = el('div', 'card', `
       <div class="label">Adresse</div><div class="value">${state.address}</div>
-      <div class="label">Solde simulé</div><div class="value" style="color:var(--green);font-size:22px;font-weight:900;">12.4832 SOL</div>
+      <div class="label">Solde</div><div class="value" style="color:var(--green);font-size:22px;font-weight:900;">12.4832 SOL</div>
       <div class="label">Dernières activités</div>
       <div class="factor">• 5k...a1 — confirmé</div>
       <div class="factor">• 9p...c3 — confirmé</div>
       <button class="btn btn-primary" onclick="go('guard')">Ouvrir Wallet Guard</button>
+      <button class="btn btn-secondary" onclick="window.open('https://github.com/jores915/SolTrust','_blank')">GitHub</button>
     `);
     app.appendChild(card);
   }
-  if(state.screen==='guard'){
-    app.appendChild(el('h3',null,'Simuler une transaction')).style.fontSize='15px';
-    const scenarios=[
-      {id:'clean',title:'Transfert vers adresse connue',ctx:{known_safe:true,scam_votes:0,unlimited_approval:false,new_account:false,large_amount:false}},
-      {id:'unverified',title:'Programme non vérifié',ctx:{known_safe:false,scam_votes:0,unlimited_approval:false,new_account:true,large_amount:false}},
-      {id:'approval',title:'Approbation token illimitée',ctx:{known_safe:false,scam_votes:0,unlimited_approval:true,new_account:false,large_amount:true}},
-      {id:'drainer',title:'Contrat drainer connu',ctx:{known_safe:false,scam_votes:3,unlimited_approval:true,new_account:true,large_amount:true}},
+
+  if (state.screen === 'guard') {
+    const h = el('h3', null, 'Simuler une transaction'); h.style.fontSize = '15px'; app.appendChild(h);
+    const scenarios = [
+      { id: 'clean', title: 'Transfert vers adresse connue', ctx: { program_id: '11111111111111111111111111111111', scam_votes: 0, unlimited_approval: false, new_account: false, large_amount: false } },
+      { id: 'unverified', title: 'Programme non vérifié', ctx: { program_id: 'Fake111111111111111111111111111111', scam_votes: 0, unlimited_approval: false, new_account: true, large_amount: false } },
+      { id: 'approval', title: 'Approbation token illimitée', ctx: { program_id: 'Fake222222222222222222222222222222', scam_votes: 0, unlimited_approval: true, new_account: false, large_amount: true } },
+      { id: 'drainer', title: 'Contrat drainer connu', ctx: { program_id: 'Drain3333333333333333333333333333', scam_votes: 3, unlimited_approval: true, new_account: true, large_amount: true } },
     ];
-    scenarios.forEach(s=>{const b=el('button','list-item',s.title);b.onclick=async()=>pick('guard',s.ctx);app.appendChild(b);});
+    scenarios.forEach(s => {
+      const b = el('button', 'list-item', s.title);
+      b.onclick = async () => pick('guard', s.ctx, s.title);
+      app.appendChild(b);
+    });
   }
-  if(state.screen==='merchant'){
-    app.appendChild(el('h3',null,'Scanner un QR marchand')).style.fontSize='15px';
-    const cam=el('button','list-item','📷 Caméra'); cam.onclick=startQR; app.appendChild(cam);
-    const demos=[
-      {id:'cafe',title:'☕ Café — QR légitime',ctx:{known_safe:true,scam_votes:0,unlimited_approval:false,new_account:false,large_amount:false},amount:'0.05 SOL'},
-      {id:'fake-airdrop',title:'⚠️ Faux airdrop',ctx:{known_safe:false,scam_votes:2,unlimited_approval:false,new_account:true,large_amount:false},amount:'0.00 SOL'},
+
+  if (state.screen === 'merchant') {
+    const h = el('h3', null, 'Scanner / choisir un marchand'); h.style.fontSize = '15px'; app.appendChild(h);
+    const cam = el('button', 'list-item', '📷 Caméra QR'); cam.onclick = startQR; app.appendChild(cam);
+    const demos = [
+      { id: 'cafe', title: '☕ Café — QR légitime', ctx: { program_id: '11111111111111111111111111111111', scam_votes: 0, unlimited_approval: false, new_account: false, large_amount: false }, amount: '0.05 SOL' },
+      { id: 'fake-airdrop', title: '⚠️ Faux airdrop', ctx: { program_id: 'Scam44444444444444444444444444444', scam_votes: 2, unlimited_approval: false, new_account: true, large_amount: false }, amount: '0.00 SOL' },
     ];
-    demos.forEach(s=>{const b=el('button','list-item',`${s.title} — ${s.amount}`);b.onclick=()=>pick('merchant',s.ctx,s.title);app.appendChild(b);});
-    const wrap=el('div','scan-wrap'); wrap.id='qrWrap'; wrap.classList.add('hidden');
-    const vid=el('video'); vid.id='scanVideo'; vid.autoplay=true; vid.playsInline=true;
-    const cancel=el('button','btn btn-secondary','Fermer la caméra'); cancel.onclick=stopQR;
+    demos.forEach(s => {
+      const b = el('button', 'list-item', `${s.title} — ${s.amount}`);
+      b.onclick = () => pick('merchant', s.ctx, s.title);
+      app.appendChild(b);
+    });
+    const wrap = el('div', 'scan-wrap'); wrap.id = 'qrWrap'; wrap.classList.add('hidden');
+    const vid = el('video'); vid.id = 'scanVideo'; vid.autoplay = true; vid.playsInline = true;
+    const cancel = el('button', 'btn btn-secondary', 'Fermer la caméra'); cancel.onclick = stopQR;
     wrap.appendChild(vid); wrap.appendChild(cancel); app.appendChild(wrap);
   }
-  app.appendChild(el('div','footer','SolTrust — Backend '+ (API?'API':'démo locale. Pour \"produit commercialisable\", déploie le backend et connecte l\'API.')));
+
+  const status = el('div', 'badge', `API backend : ${API_BASE ? 'configurée' : 'non configurée (local scoring)'}`);
+  status.style.borderColor = API_BASE ? 'var(--green)' : 'var(--warning)';
+  status.style.color = API_BASE ? 'var(--green)' : 'var(--warning)';
+  app.appendChild(status);
+
+  app.appendChild(el('div', 'footer', `SolTrust — frontend live sur ${API_BASE ? 'API backend' : 'mode démo local'}.`));
 }
-function go(s){state.screen=s;state.scenario=null;state.bioDone=false;render();}
-async function pick(type,ctx,title){
-  const res=voteScore(ctx);
-  try{ const endpoint=type==='guard'?'/score/wallet':'/score/merchant'; const b=await api(endpoint,ctx);res.score=b.score;res.verdict=b.verdict;res.factors=b.factors;res.requires_biometric=b.requires_biometric; }catch(e){console.warn('API unreachable, local scoring',e);}
-  renderResult(type,title||'Simulation',res);
+
+function go(screen) { state.screen = screen; state.scenario = null; state.bioDone = false; render(); }
+
+async function pick(type, ctx, title) {
+  const result = localScore(ctx);
+  if (API_BASE) {
+    try {
+      const endpoint = type === 'guard' ? '/score/wallet' : '/score/merchant';
+      const b = await api(endpoint, { address: state.address, program_id: ctx.program_id, scam_votes: ctx.scam_votes, unlimited_approval: ctx.unlimited_approval, new_account: ctx.new_account, large_amount: ctx.large_amount });
+      result.score = b.score;
+      result.verdict = b.verdict;
+      result.factors = b.factors;
+      result.requires_biometric = b.requires_biometric;
+      result.onchain = b.onchain || null;
+    } catch (e) {
+      console.warn('Backend unreachable, use local score', e);
+      result.source = 'local';
+    }
+  } else {
+    result.source = 'local';
+  }
+  renderResult(type, title || 'Simulation', result);
 }
-function renderResult(type,title,res){
-  const app=$("#app"); const footer=app.lastElementChild; app.removeChild(footer);
-  const card=el('div','card');
-  const badge=el('div','badge'); badge.style.borderColor=verdictColor(res.verdict); badge.style.color=verdictColor(res.verdict);
-  badge.innerHTML=`<span class="dot" style="background:${verdictColor(res.verdict)}"></span>${verdictLabel(res.verdict)} · ${Math.round(res.score)}/100`;
+
+function renderResult(type, title, res) {
+  const app = $('#app');
+  const last = app.lastElementChild;
+  if (last && last.classList.contains('footer')) app.removeChild(last);
+  const card = el('div', 'card');
+  const badge = el('div', 'badge');
+  badge.style.borderColor = verdictColor(res.verdict);
+  badge.style.color = verdictColor(res.verdict);
+  badge.innerHTML = `<span class="dot" style="background:${verdictColor(res.verdict)}"></span>${verdictLabel(res.verdict)} · ${Math.round(res.score)}/100`;
   card.appendChild(badge);
-  res.factors.forEach(f=>{card.appendChild(el('div','factor',"• "+f.label+" ("+((f.weight>0?"+":"")+f.weight)+")"));});
-  const trust=el('div','trust-box');
-  trust.innerHTML=`<div class="trust-title">Registre de confiance on-chain</div><div class="factor" style="margin:0">${res.factors.some(f=>/scam/.test(f.label))?'Signalé par la communauté — attestation NFT vérifiable':'Aucune attestation négative trouvée'}</div>`;
+
+  (res.factors || []).forEach(f => {
+    card.appendChild(el('div', 'factor', "• " + f.label + " (" + ((f.weight > 0 ? "+" : "") + f.weight) + ")"));
+  });
+
+  const trust = el('div', 'trust-box');
+  const hasScam = (res.factors || []).some(f => /scam/.test(f.label));
+  trust.innerHTML = `<div class="trust-title">Registre de confiance on-chain</div><div class="factor" style="margin:0">${hasScam ? 'Signalé par la communauté — attestation NFT vérifiable' : 'Aucune attestation négative trouvée'}</div>`;
   card.appendChild(trust);
-  if(res.requires_biometric && !state.bioDone){
-    const bio=el('div','bio-modal');
-    bio.innerHTML=`<div class="bio-icon">🔒</div><div style="font-size:13px;margin:6px 0;">Risque moyen — confirmation biométrique requise</div><button class="btn btn-primary" onclick="confirmBio()">Confirmer biométrie</button>`;
+
+  if (res.onchain) {
+    const oc = el('div', 'trust-box');
+    oc.innerHTML = `<div class="trust-title">On-chain RPC (${res.onchain.checked ? 'ok' : 'error'})</div><div class="factor" style="margin:0">${res.onchain.checked ? 'lamports=' + res.onchain.lamports + ' owner=' + res.onchain.owner : (res.onchain.error || 'non vérifié')}</div>`;
+    card.appendChild(oc);
+  }
+  if (res.source) {
+    const src = el('div', 'trust-box');
+    src.innerHTML = `<div class="trust-title">Source</div><div class="factor" style="margin:0">${res.source === 'local' ? 'Score local' : 'Backend'}</div>`;
+    card.appendChild(src);
+  }
+
+  if (res.requires_biometric && !state.bioDone) {
+    const bio = el('div', 'bio-modal');
+    bio.innerHTML = `<div class="bio-icon">🔒</div><div style="font-size:13px;margin:6px 0;">Risque moyen — confirmation biométrique requise</div><button class="btn btn-primary" onclick="confirmBio()">Confirmer biométrie</button>`;
     card.appendChild(bio);
-  }else{
-    const btn=el('button','btn'+(res.verdict==='block'?' btn-danger':res.verdict==='approve'?' btn-primary':' btn-secondary'),res.verdict==='block'?'Signature bloquée — Nouveau test':'Continuer vers la signature');
-    btn.onclick=()=>go(type==='guard'?'guard':'merchant');
+  } else {
+    const btn = el('button', 'btn' + (res.verdict === 'block' ? ' btn-danger' : res.verdict === 'approve' ? ' btn-primary' : ' btn-secondary'), res.verdict === 'block' ? 'Signature bloquée — Nouveau test' : 'Continuer vers la signature');
+    btn.onclick = () => go(type === 'guard' ? 'guard' : 'merchant');
     card.appendChild(btn);
   }
   app.appendChild(card);
-  const back=el('button','btn btn-secondary','← Retour'); back.onclick=()=>go(type==='guard'?'guard':'merchant'); app.appendChild(back);
-  app.appendChild(footer);
+  const back = el('button', 'btn btn-secondary', '← Retour');
+  back.onclick = () => go(type === 'guard' ? 'guard' : 'merchant');
+  app.appendChild(back);
+  app.appendChild(last);
 }
-function confirmBio(){state.bioDone=true;render();}
-async function startQR(){
-  const wrap=$("#qrWrap"); wrap.classList.remove('hidden');
-  try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$("#scanVideo");v.srcObject=stream;}catch(e){alert("Caméra indisponible : "+e.message);}
+function confirmBio() { state.bioDone = true; render(); }
+
+async function startQR() {
+  const wrap = $('#qrWrap'); wrap.classList.remove('hidden');
+  try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); const v = $('#scanVideo'); v.srcObject = stream; } catch (e) { alert("Caméra indisponible : " + e.message); }
 }
-function stopQR(){const wrap=$("#qrWrap");wrap.classList.add('hidden');}
+function stopQR() { const wrap = $('#qrWrap'); wrap.classList.add('hidden'); }
+
 render();
 </script>
 </body>

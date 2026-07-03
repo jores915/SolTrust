@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SolTrust — Solana Mobile Grant Pitch</title>
+<style>
+  :root { --purple:#9945FF; --green:#14F195; --dark:#131313; --surface:#1C1C1E; --border:#2A2A2D; --text:#FFF; --muted:#A8A8AC; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--dark); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .deck { max-width:980px; margin:0 auto; padding:24px; }
+  .slide { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:28px; margin-bottom:18px; }
+  .brand { font-size:28px; font-weight:900; background:linear-gradient(90deg,var(--purple),var(--green)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  h2 { font-size:22px; margin:0 0 10px; }
+  p { color:var(--muted); line-height:1.55; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .kpi { font-size:26px; font-weight:900; color:var(--green); }
+  .cta { display:inline-block; margin-top:12px; padding:10px 14px; border-radius:999px; background:linear-gradient(90deg,var(--purple),var(--green)); color:#000; font-weight:800; text-decoration:none; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="slide">
+    <div class="brand">SolTrust</div>
+    <h1 style="font-size:34px;margin:8px 0;">Trust engine for Solana Mobile</h1>
+    <p class="muted">Wallet Guard + Merchant Scan + On-chain Trust Registry</p>
+    <p><strong>Ask:</strong> Funding to ship production trust layer for Solana Mobile wallets and dApps.</p>
+    <a class="cta" href="https://soltrust-khaki.vercel.app" target="_blank">Live demo</a>
+  </div>
+
+  <div class="slide">
+    <h2>Problem</h2>
+    <p>On Solana, users and merchants face signficant fraud risk: drainers, fake airdrops, unlimited token approvals, and unverified programs. Mobile users are especially vulnerable because security UX is still immature on mobile wallets.</p>
+  </div>
+
+  <div class="slide">
+    <h2>Solution</h2>
+    <div class="grid">
+      <div>
+        <div class="kpi">Wallet Guard</div>
+        <p>Real-time scoring before signing: scam votes, approval risk, account age, amount exposure.</p>
+      </div>
+      <div>
+        <div class="kpi">Merchant Scan</div>
+        <p>QR-based merchant verification with trust badges and payment context.</p>
+      </div>
+      <div>
+        <div class="kpi">Trust Registry</div>
+        <p>On-chain attestation system for merchants and programs.</p>
+      </div>
+      <div>
+        <div class="kpi">SDK</div>
+        <p>Embeddable JS/Rust SDK for wallets, exchanges and dApps.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide">
+    <h2>Traction</h2>
+    <p>Live deploy on Vercel, backend API scaffolded, Docker-ready, SDK started.</p>
+    <p><strong>Next 30 days:</strong> backend scoring on Helius RPC, merchant onboarding, push alerts, WalletConnect integration.</p>
+  </div>
+
+  <div class="slide">
+    <h2>Team</h2>
+    <p><strong>Lionel Jores</strong> — Web3 Security Engineer, builder of OpenMythos-Bot and DropAgent. Focused on Solana tooling, Dockerized infra, and production-ready UX.</p>
+    <p class="muted">GitHub: jores915 · Telegram: @LionelJores · Based in UAE · From Cameroon</p>
+  </div>
+
+  <div class="slide">
+    <h2>Contact</h2>
+    <p>Email: jores1301@gmail.com</p>
+    <p>Wallet: 4Jg46LRYDM25iK8BmohornpGgz6uFTPTGmmauVkAbN5F</p>
+    <p>Demo: https://soltrust-khaki.vercel.app</p>
+  </div>
+</div>
+</body>
+</html>
