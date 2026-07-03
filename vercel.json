@@ -1,1 +1,1 @@
-{"version":2,"builds":[{"src":"frontend/**","use":"@vercel/static"}],"routes":[{"src":"/(.*)","dest":"/frontend/$1"},{"src":"/pitch/(.*)","dest":"/frontend/pitch-deck/$1"}]}
+{"version":2,"builds":[{"src":"frontend/**","use":"@vercel/static"}],"routes":[{"src":"/pitch","dest":"/frontend/pitch-deck/index.html"},{"src":"/pitch/(.*)","dest":"/frontend/pitch-deck/$1"},{"src":"/(.*)","dest":"/frontend/$1"}]}
